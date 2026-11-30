@@ -59,6 +59,14 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
+      # The matrix holds a job for every formula of the tap on every
+      # system. The pool of the macOS arm64 runners is small, so a matrix
+      # that starts all the jobs at once leaves the macOS jobs waiting for
+      # a runner. GitHub cancels a job that waits too long with the error
+      # "The job was not acquired by Runner of type hosted even after
+      # multiple attempts". The limit keeps the number of the waiting jobs
+      # small.
+      max-parallel: 3
       matrix: ${{fromJson(needs.check-generate.outputs.matrix)}}
 
     steps:
