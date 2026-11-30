@@ -75,12 +75,15 @@ class UnitJava < Formula
 
     pid = File.open(testpath/"unit.pid") { |f| f.gets.chop.to_i }
 
-    system "curl", "-s", "--max-time", "120", "--unix-socket", "#{testpath}/control.sock",
+    # The start of the JVM takes more than 120 seconds on a macOS runner
+    # with a cold cache, and the request to the control socket waits for
+    # the application. The timeout of the request is longer here.
+    system "curl", "-s", "--max-time", "300", "--unix-socket", "#{testpath}/control.sock",
                     "-X", "PUT",
                     "-d", "@#{testpath}/unit.conf", "127.0.0.1/config"
 
     assert_match expected_output,
-                 shell_output("curl -s --max-time 120 127.0.0.1:#{port}")
+                 shell_output("curl -s --max-time 300 127.0.0.1:#{port}")
   rescue => e
     # The log of the server tells why the application did not start.
     warn shell_output("tail -20 \"#{testpath}/unit.log\"") if (testpath/"unit.log").exist?
