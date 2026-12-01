@@ -3,28 +3,19 @@ name: build formulae
 on:
   workflow_call:
     inputs:
-      matrix:
-        description: The matrix of the jobs. Every entry holds the system and the formula.
+      os:
+        description: The system of the job.
         required: true
         type: string
-      max-parallel:
-        description: The maximum number of the jobs that run at the same time.
+      formula:
+        description: The formula of the job. The name holds the name of the tap.
         required: true
-        type: number
+        type: string
 
 jobs:
   build:
-    name: ${{ matrix.os }}, ${{ matrix.formulae }}
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      # The pool of the macOS arm64 runners is small, and GitHub cancels a
-      # job that waits for a runner for 15 minutes with the error "The job
-      # was not acquired by Runner of type hosted even after multiple
-      # attempts". The caller sets the limit, because the pool of the Linux
-      # runners is much bigger than the pool of the macOS runners.
-      max-parallel: ${{ inputs.max-parallel }}
-      matrix: ${{ fromJson(inputs.matrix) }}
+    name: ${{ inputs.os }}, ${{ inputs.formula }}
+    runs-on: ${{ inputs.os }}
 
     steps:
       - name: Set up Homebrew
@@ -49,9 +40,11 @@ jobs:
 
       - run: brew test-bot --only-setup
 
-      - name: build ${{ matrix.formulae }}
+      - name: build ${{ inputs.formula }}
+        env:
+          FORMULA: ${{ inputs.formula }}
         run: |
-          formula=${{ matrix.formulae }}
+          formula="$FORMULA"
           # The tap name comes from the formula name. It works for the
           # upstream tap and for a fork. The name of the formula alone must
           # not be used, because the case patterns need the bare name.
