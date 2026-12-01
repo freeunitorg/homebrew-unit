@@ -1,0 +1,77 @@
+name: build formulae
+
+on:
+  workflow_call:
+    inputs:
+      os:
+        description: The system of the job.
+        required: true
+        type: string
+      formula:
+        description: The formula of the job. The name holds the name of the tap.
+        required: true
+        type: string
+
+jobs:
+  build:
+    name: ${{ inputs.os }}, ${{ inputs.formula }}
+    runs-on: ${{ inputs.os }}
+
+    steps:
+      - name: Set up Homebrew
+        id: set-up-homebrew
+        uses: Homebrew/actions/setup-homebrew@2026.11.23.1
+        with:
+          core: true
+
+      - name: Cache Homebrew Bundler RubyGems
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.set-up-homebrew.outputs.gems-path }}
+          key: ${{ runner.os }}-rubygems-${{ steps.set-up-homebrew.outputs.gems-hash }}
+          restore-keys: ${{ runner.os }}-rubygems-
+
+      - name: Install Homebrew Bundler RubyGems
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: brew install-bundler-gems
+
+      - run: brew test-bot --only-cleanup-before
+
+      - run: brew test-bot --only-setup
+
+      - name: build ${{ inputs.formula }}
+        env:
+          FORMULA: ${{ inputs.formula }}
+        run: |
+          formula="$FORMULA"
+          # The tap name comes from the formula name. It works for the
+          # upstream tap and for a fork. The name of the formula alone must
+          # not be used, because the case patterns need the bare name.
+          tap="${formula%/*}"
+          name="${formula##*/}"
+          case "$name" in
+            unit-php@*)
+              series="${name##*@}"
+              formula="$tap/php-embed@$series,$tap/unit,$formula"
+              ;;
+            unit-php)
+              formula="$tap/php-embed,$tap/unit,$formula"
+              ;;
+            unit-*)
+              formula="$tap/unit,$formula"
+              ;;
+          esac
+          brew test-bot --only-formulae --testing-formulae="$formula" 2>&1 | tee test-bot.log
+
+      - name: check the test-bot result
+        if: always()
+        run: |
+          # The test-bot ignores a failed step of a formula without a bottle,
+          # so the job stays green. Its summary names the failed step.
+          if grep -qE "failed step ignored|^Error: .*failed step" test-bot.log
+          then
+            echo "::error::test-bot reported a failed step"
+            grep -E "failed step ignored|^Error: .*failed step|==> FAILED" test-bot.log
+            exit 1
+          fi

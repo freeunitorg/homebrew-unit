@@ -2,9 +2,8 @@ class UnitPerl < Formula
   desc "Perl module for Unit application server"
   homepage "https://docs.freeunit.org"
   url "https://github.com/freeunitorg/freeunit.git",
-      branch:   "1.37",
-      revision: "56ab4a5baf518b501a1afabc6b1a8c7216805b91"
-  version "1.37.3"
+      tag:      "1.37.3",
+      revision: "b8796ec7f3f4049a14469d75fccdbf42de347487"
 
   head "https://github.com/freeunitorg/freeunit.git", branch: "master"
 

@@ -11,7 +11,8 @@ jobs:
     # for a runner for 15 minutes is cancelled by GitHub.
     runs-on: ubuntu-24.04
     outputs:
-      matrix: ${{ steps.generate-matrix.outputs.matrix }}
+      formulae-macos: ${{ steps.generate-matrix.outputs.formulae-macos }}
+      formulae-linux: ${{ steps.generate-matrix.outputs.formulae-linux }}
     steps:
       - name: Set up Homebrew
         id: set-up-homebrew
@@ -38,82 +39,60 @@ jobs:
 
       - name: generate matrix
         id: generate-matrix
+        env:
+          TESTING_FORMULAE: ${{ steps.formulae-detect.outputs.testing_formulae }}
         run: |
-          JSON="{\"include\":["
+          # Every system gets its own list of the formulae, because the
+          # systems do not share the pool of the runners. The pool of the
+          # macOS arm64 runners is small, and the pool of the Linux runners
+          # is not.
           for os in macos-26 ubuntu-24.04; do
-          for formula in $( echo ${{ steps.formulae-detect.outputs.testing_formulae }} | tr ',' ' ' ); do
-            JSON="$JSON$( jq -nRr '( $ARGS.positional[] | { os: $os, formulae: . }) | tojson' --arg os "$os" --args "$formula" ),"
-          done
+          case "$os" in
+            macos-*) system=macos ;;
+            *) system=linux ;;
+          esac
+          JSON="["
+          for formula in $( echo "$TESTING_FORMULAE" | tr ',' ' ' ); do
+            JSON="$JSON$( jq -nRr '( $ARGS.positional[] | tojson )' --args "$formula" ),"
           done
 
           if [[ "$JSON" == *, ]]; then
             JSON="${JSON%?}"
           fi
-          JSON="$JSON]}"
+          JSON="$JSON]"
           echo "$JSON"
-          echo "matrix=$JSON" >> "$GITHUB_OUTPUT"
+          echo "formulae-$system=$JSON" >> "$GITHUB_OUTPUT"
+          done
 
-  build-formulae:
-    name: ${{ matrix.os }}, ${{ matrix.formulae }}
+  build-formulae-macos:
+    # The pool of the macOS arm64 runners is small, and GitHub cancels a job
+    # that waits for a runner with the error "The job was not acquired by
+    # Runner of type hosted even after multiple attempts". Only one macOS job
+    # runs at a time, so a job always finds a free runner.
+    #
+    # The limit sits in the caller. The matrix of the called workflow ignored
+    # the limit from the input, so all the macOS jobs of the run of
+    # 2026-11-30 waited for a runner at the same time. Nine of the ten jobs
+    # were cancelled.
     needs: check-generate
-    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
-      matrix: ${{fromJson(needs.check-generate.outputs.matrix)}}
+      max-parallel: 1
+      matrix:
+        formula: ${{ fromJson(needs.check-generate.outputs.formulae-macos) }}
+    uses: ./.github/workflows/build-formulae.yml
+    with:
+      os: macos-26
+      formula: ${{ matrix.formula }}
 
-    steps:
-      - name: Set up Homebrew
-        id: set-up-homebrew
-        uses: Homebrew/actions/setup-homebrew@2026.11.23.1
-        with:
-          core: true
-
-      - name: Cache Homebrew Bundler RubyGems
-        id: cache
-        uses: actions/cache@v4
-        with:
-          path: ${{ steps.set-up-homebrew.outputs.gems-path }}
-          key: ${{ runner.os }}-rubygems-${{ steps.set-up-homebrew.outputs.gems-hash }}
-          restore-keys: ${{ runner.os }}-rubygems-
-
-      - name: Install Homebrew Bundler RubyGems
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: brew install-bundler-gems
-
-      - run: brew test-bot --only-cleanup-before
-
-      - run: brew test-bot --only-setup
-
-      - name: build ${{ matrix.formulae }}
-        run: |
-          formula=${{ matrix.formulae }}
-          # The tap name comes from the formula name. It works for the
-          # upstream tap and for a fork. The name of the formula alone must
-          # not be used, because the case patterns need the bare name.
-          tap="${formula%/*}"
-          name="${formula##*/}"
-          case "$name" in
-            unit-php@*)
-              series="${name##*@}"
-              formula="$tap/php-embed@$series,$tap/unit,$formula"
-              ;;
-            unit-php)
-              formula="$tap/php-embed,$tap/unit,$formula"
-              ;;
-            unit-*)
-              formula="$tap/unit,$formula"
-              ;;
-          esac
-          brew test-bot --only-formulae --testing-formulae="$formula" 2>&1 | tee test-bot.log
-
-      - name: check the test-bot result
-        if: always()
-        run: |
-          # The test-bot ignores a failed step of a formula without a bottle,
-          # so the job stays green. Its summary names the failed step.
-          if grep -qE "failed step ignored|^Error: .*failed step" test-bot.log
-          then
-            echo "::error::test-bot reported a failed step"
-            grep -E "failed step ignored|^Error: .*failed step|==> FAILED" test-bot.log
-            exit 1
-          fi
+  build-formulae-linux:
+    needs: check-generate
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        formula: ${{ fromJson(needs.check-generate.outputs.formulae-linux) }}
+    uses: ./.github/workflows/build-formulae.yml
+    with:
+      os: ubuntu-24.04
+      formula: ${{ matrix.formula }}

@@ -30,8 +30,6 @@ EOL_FILE = ROOT / "eol" / "eol.json"
 FORMULA_DIR = ROOT / "Formula"
 
 HOMEBREW_API = "https://formulae.brew.sh/api/formula/{}.json"
-FREEUNIT_VERSION = "https://raw.githubusercontent.com/freeunitorg/freeunit/refs/heads/{branch}/version"
-FREEUNIT_BRANCH = "https://api.github.com/repos/freeunitorg/freeunit/commits/{branch}"
 FREEUNIT_TAGS = "https://api.github.com/repos/freeunitorg/freeunit/tags"
 NJS_TAGS = "https://api.github.com/repos/freeunitorg/njs/tags"
 
@@ -167,7 +165,7 @@ def fetch_packages(usage: dict[str, set[str]], previous: dict) -> dict:
 
 def tap_formula_versions(core_php: str) -> dict[str, dict]:
     unit_source = (FORMULA_DIR / "unit.rb").read_text()
-    branch = re.search(r'url "[^"]+",\s*\n\s*branch:\s+"([^"]+)"', unit_source).group(1)
+    tag = re.search(r'url "[^"]+",\s*\n\s*tag:\s+"([^"]+)"', unit_source).group(1)
     unit_revision = re.search(r'revision:\s+"([^"]+)"', unit_source).group(1)
     njs_tag = re.search(r'resource "njs".*?tag:\s+"([^"]+)"', unit_source, re.S).group(1)
     njs_revision = re.search(r'resource "njs".*?revision:\s+"([^"]+)"',
@@ -178,21 +176,16 @@ def tap_formula_versions(core_php: str) -> dict[str, dict]:
                     if not t["name"].startswith(("v", "unitctl/"))]
     njs_tags = [t["name"] for t in json.loads(http_get(NJS_TAGS))]
 
-    branch_version = re.search(r"NXT_VERSION=(\S+)",
-                                http_get(FREEUNIT_VERSION.format(branch=branch))).group(1)
-    branch_head = json.loads(
-      http_get(FREEUNIT_BRANCH.format(branch=branch)),
-    )["sha"]
+    # The formula pins the release tag and the commit of the tag.
+    tag_commit = next((t["commit"]["sha"] for t in unit_tags if t["name"] == tag), None)
 
     formulae = {
         "unit": {
-            "current_version": branch_version,
+            "current_version": tag,
             "upstream_latest_tag": release_tags[0] if release_tags else None,
-            "upstream_branch_version": branch_version,
-            "upstream_branch": branch,
             "pinned_revision": unit_revision,
-            "status": "matches_upstream_branch"
-            if unit_revision == branch_head else "behind_upstream_branch",
+            "status": "matches_upstream_release"
+            if unit_revision == tag_commit else "behind_upstream_release",
         },
         "njs": {
             "current_version": njs_tag,

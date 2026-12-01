@@ -2,9 +2,8 @@ class UnitJava < Formula
   desc "Java module for Unit application server"
   homepage "https://docs.freeunit.org"
   url "https://github.com/freeunitorg/freeunit.git",
-      branch:   "1.37",
-      revision: "56ab4a5baf518b501a1afabc6b1a8c7216805b91"
-  version "1.37.3"
+      tag:      "1.37.3",
+      revision: "b8796ec7f3f4049a14469d75fccdbf42de347487"
 
   head "https://github.com/freeunitorg/freeunit.git", branch: "master"
 
@@ -76,12 +75,15 @@ class UnitJava < Formula
 
     pid = File.open(testpath/"unit.pid") { |f| f.gets.chop.to_i }
 
-    system "curl", "-s", "--max-time", "120", "--unix-socket", "#{testpath}/control.sock",
+    # The start of the JVM takes more than 120 seconds on a macOS runner
+    # with a cold cache, and the request to the control socket waits for
+    # the application. The timeout of the request is longer here.
+    system "curl", "-s", "--max-time", "300", "--unix-socket", "#{testpath}/control.sock",
                     "-X", "PUT",
                     "-d", "@#{testpath}/unit.conf", "127.0.0.1/config"
 
     assert_match expected_output,
-                 shell_output("curl -s --max-time 120 127.0.0.1:#{port}")
+                 shell_output("curl -s --max-time 300 127.0.0.1:#{port}")
   rescue => e
     # The log of the server tells why the application did not start.
     warn shell_output("tail -20 \"#{testpath}/unit.log\"") if (testpath/"unit.log").exist?
