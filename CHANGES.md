@@ -41,6 +41,8 @@ The supported PHP series are 8.3, 8.4, 8.5, and 8.6. The main project lists the 
 - **Aliases/**: `php-embed@8.5` and `unit-php@8.5` are gone. Every PHP series has its own formula now. `unit@1.37.2` → `unit@1.37.3`.
 - **unit.rb**, **unit-java.rb**, **unit-perl.rb**, **unit-php.rb**, **unit-php@8.3.rb**, **unit-php@8.4.rb**, **unit-php@8.5.rb**, **unit-python3.rb**, **unit-ruby.rb**, **unit-wasm.rb**: the build uses the paths of openssl@3 now. The formulae declared openssl@3, but the paths came from the `openssl` formula of homebrew-core, which is the version 4. The server was compiled against the headers of the version 4 and linked the library of the version 3. The whole stack must use one OpenSSL version, like the images of the FreeUnit project do.
 - **php-embed.rb**, **php-embed@8.5.rb**, **php-embed@8.4.rb**, **php-embed@8.3.rb**: the curl extension is built on macOS only. The curl of homebrew-core is bound to OpenSSL 4, and PHP is built against OpenSSL 3. The extension is not built on Linux, because a process with two OpenSSL versions is not safe. The build of Linux failed with the message `configure: error: The libcurl check failed.` before.
+- **.github/workflows/main.yml**: the limit of the parallel jobs moved to the caller. The matrix of the called workflow ignored the limit from the input, so all the macOS jobs of the run of 2026-11-30 waited for a runner at the same time. Nine of the ten jobs were cancelled with the message "The job was not acquired by Runner of type hosted even after multiple attempts".
+- **.github/workflows/build-formulae.yml**: the workflow takes one system and one formula now. The caller builds the matrix and sets the limit of the parallel jobs.
 
 ### Formula fixes
 
