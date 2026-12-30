@@ -106,6 +106,7 @@ class Unit < Formula
 
     expected_output = "Hello world!"
     (testpath/"index.html").write expected_output
+    assert_match version.to_s, shell_output("#{bin}/unitctl --version") unless build.head?
     (testpath/"unit.conf").write <<~EOS
       {
         "routes": [ { "action": { "share": "#{testpath}/$uri" } } ],

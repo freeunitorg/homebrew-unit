@@ -226,6 +226,16 @@ def check_version_coherence(core_php_version: str) -> list[str]:
     """Verify that every PHP formula pins the matching PHP series."""
     problems = []
 
+    # The server and the modules pin one release.
+    def pin(path):
+        match = re.search(r'/freeunit\.git",\s*\n\s*(?:tag|branch):\s+"([^"]+)",'
+                          r'\s*\n\s*revision:\s+"([^"]+)"', path.read_text())
+        return match.groups() if match else None
+
+    for path in sorted(FORMULA_DIR.glob("unit-*.rb")):
+        if pin(path) != pin(FORMULA_DIR / "unit.rb"):
+            problems.append(f"{path.name}: must pin the same release as unit.rb")
+
     for path in sorted(FORMULA_DIR.glob("php-embed@*.rb")):
         series = path.stem.split("@")[1]
         source = path.read_text()

@@ -120,7 +120,7 @@ The script needs no GitHub token. It reads the public files with HTTPS.
 brew test-bot --only-tap-syntax
 ```
 
-The CI build stops at the first failure. One failed package cancels all other jobs in the matrix. Read the job log to find the first error.
+A failed package does not stop the other jobs. The macOS job builds all the formulae. Read the job log to find the failed one.
 
 ```bash
 gh pr checks <N> --repo freeunitorg/homebrew-unit
