@@ -133,6 +133,6 @@ The `gh pr checks` command exits with code 1 when a check fails. This exit code 
 
 The FreeUnit repository holds the same data in `pkg/eol.json`. That file records the EOL dates of the operating systems and the runtime versions. This file records the state of the Homebrew packages.
 
-The tap follows the `1.37` branch of the FreeUnit repository. The branch carries the PHP 8.6 support and the 1.37.3 release. The `runtimes.php` list of the branch gives the supported PHP series.
+The tap pins a release tag of the FreeUnit repository, now 1.37.3, which carries the PHP 8.6 support. The `runtimes.php` list of the branch gives the supported PHP series.
 
 When you plan an update, use both files.

@@ -8,13 +8,15 @@ on:
         required: true
         type: string
       formula:
-        description: The formula of the job. The name holds the name of the tap.
+        description: >-
+          The formulae of the job, separated by commas. Each name holds the
+          name of the tap.
         required: true
         type: string
 
 jobs:
   build:
-    name: ${{ inputs.os }}, ${{ inputs.formula }}
+    name: ${{ inputs.os }}
     runs-on: ${{ inputs.os }}
 
     steps:
@@ -41,37 +43,44 @@ jobs:
       - run: brew test-bot --only-setup
 
       - name: build ${{ inputs.formula }}
+        # "shell: bash" sets pipefail, so tee does not hide the exit code.
+        shell: bash
         env:
           FORMULA: ${{ inputs.formula }}
         run: |
-          formula="$FORMULA"
-          # The tap name comes from the formula name. It works for the
-          # upstream tap and for a fork. The name of the formula alone must
-          # not be used, because the case patterns need the bare name.
-          tap="${formula%/*}"
-          name="${formula##*/}"
-          case "$name" in
-            unit-php@*)
-              series="${name##*@}"
-              formula="$tap/php-embed@$series,$tap/unit,$formula"
-              ;;
-            unit-php)
-              formula="$tap/php-embed,$tap/unit,$formula"
-              ;;
-            unit-*)
-              formula="$tap/unit,$formula"
-              ;;
-          esac
-          brew test-bot --only-formulae --testing-formulae="$formula" 2>&1 | tee test-bot.log
+          # A module needs the server, and a PHP module needs its embed
+          # library. The dependencies come first, each name once.
+          IFS=',' read -ra wanted <<< "$FORMULA"
+          list=""
+          add() {
+            case ",$list," in
+              *",$1,"*) ;;
+              *) list="${list:+$list,}$1" ;;
+            esac
+          }
+          for formula in "${wanted[@]}"; do
+            # The tap name comes from the formula name. It works for the
+            # upstream tap and for a fork. The case patterns need the bare
+            # name of the formula.
+            tap="${formula%/*}"
+            name="${formula##*/}"
+            case "$name" in
+              unit-php@*) add "$tap/php-embed@${name##*@}"; add "$tap/unit" ;;
+              unit-php) add "$tap/php-embed"; add "$tap/unit" ;;
+              unit-*) add "$tap/unit" ;;
+            esac
+            add "$formula"
+          done
+          brew test-bot --only-formulae --testing-formulae="$list" 2>&1 | tee test-bot.log
 
       - name: check the test-bot result
         if: always()
         run: |
           # The test-bot ignores a failed step of a formula without a bottle,
           # so the job stays green. Its summary names the failed step.
-          if grep -qE "failed step ignored|^Error: .*failed step" test-bot.log
+          if grep -qE "failed steps? ignored|^Error: .*failed step" test-bot.log
           then
             echo "::error::test-bot reported a failed step"
-            grep -E "failed step ignored|^Error: .*failed step|==> FAILED" test-bot.log
+            grep -E "failed steps? ignored|^Error: .*failed step|==> FAILED" test-bot.log
             exit 1
           fi

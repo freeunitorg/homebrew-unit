@@ -8,8 +8,8 @@ class UnitJava < Formula
   head "https://github.com/freeunitorg/freeunit.git", branch: "master"
 
   livecheck do
-    url "https://raw.githubusercontent.com/freeunitorg/freeunit/refs/heads/1.37/version"
-    regex(/NXT_VERSION=(\S+)/i)
+    url :stable
+    regex(/^(\d+(?:\.\d+)+)$/i)
   end
 
   depends_on "openjdk@21"

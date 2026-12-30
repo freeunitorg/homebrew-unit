@@ -8,8 +8,8 @@ class Unit < Formula
   head "https://github.com/freeunitorg/freeunit.git", branch: "master"
 
   livecheck do
-    url "https://raw.githubusercontent.com/freeunitorg/freeunit/refs/heads/1.37/version"
-    regex(/NXT_VERSION=(\S+)/i)
+    url :stable
+    regex(/^(\d+(?:\.\d+)+)$/i)
   end
 
   depends_on "rust" => :build
@@ -85,11 +85,11 @@ class Unit < Formula
     bin.install "tools/unitc"
   end
 
-  def post_install_steps
-    (lib/"unit/modules").mkpath
-    (var/"log/unit").mkpath
-    (var/"run/unit").mkpath
-    (var/"state/unit/certs").mkpath
+  post_install_steps do
+    mkdir_p "lib/unit/modules"
+    mkdir_p "log/unit", base: :var
+    mkdir_p "run/unit", base: :var
+    mkdir_p "state/unit/certs", base: :var
   end
 
   service do

@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Fixes after review
+
+- **unit.rb**: `post_install_steps` is a block of the Homebrew DSL, not a method.
+- **unit.rb** and the module formulae: livecheck follows the release tags.
+- **unit-wasm.rb**: the description names WebAssembly, and the test checks both module files.
+- **eol/check.py**: the pin matches only if it is the newest release.
+- **CI**: the failure of test-bot fails the job, and one macOS job builds all the formulae.
+
 ### Dependencies
 
 - **php-embed.rb**: `icu4c@76` → `icu4c@79`. The `icu4c@76` formula was disabled in homebrew-core on 2026-03-29, so the tap build failed at the dependency step.

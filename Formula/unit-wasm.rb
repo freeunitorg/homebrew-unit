@@ -1,5 +1,5 @@
 class UnitWasm < Formula
-  desc "Ruby module for Unit application server"
+  desc "WebAssembly modules for Unit application server"
   homepage "https://docs.freeunit.org"
   url "https://github.com/freeunitorg/freeunit.git",
       tag:      "1.37.3",
@@ -8,8 +8,8 @@ class UnitWasm < Formula
   head "https://github.com/freeunitorg/freeunit.git", branch: "master"
 
   livecheck do
-    url "https://raw.githubusercontent.com/freeunitorg/freeunit/refs/heads/1.37/version"
-    regex(/NXT_VERSION=(\S+)/i)
+    url :stable
+    regex(/^(\d+(?:\.\d+)+)$/i)
   end
 
   depends_on "rust" => :build
@@ -49,9 +49,7 @@ class UnitWasm < Formula
   end
 
   test do
-    assert_path_exists lib/"unit/modules", "wasm modules directory not found"
-    Dir.glob(lib/"unit/modules/nxt_wasm*").each do |f|
-      assert_path_exists f
-    end
+    assert_path_exists lib/"unit/modules/wasm.unit.so"
+    assert_path_exists lib/"unit/modules/wasm_wasi_component.unit.so"
   end
 end
