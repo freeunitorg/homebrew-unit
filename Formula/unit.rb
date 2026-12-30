@@ -2,9 +2,8 @@ class Unit < Formula
   desc "Dynamic web and application server"
   homepage "https://docs.freeunit.org"
   url "https://github.com/freeunitorg/freeunit.git",
-      branch:   "1.37",
-      revision: "56ab4a5baf518b501a1afabc6b1a8c7216805b91"
-  version "1.37.3"
+      tag:      "1.37.3",
+      revision: "b8796ec7f3f4049a14469d75fccdbf42de347487"
 
   head "https://github.com/freeunitorg/freeunit.git", branch: "master"
 
@@ -29,22 +28,21 @@ class Unit < Formula
 
   resource "unitctl" do
     src_repo = "https://github.com/freeunitorg/freeunit"
-    # The unitctl release is a separate release series. The release of the
-    # formula version does not exist yet, so the last published release of
-    # the tool is used. The pin moves forward with the next release.
-    ctl_version = "1.37.2"
+    # The unitctl release is a separate release series. The binary of the
+    # matching version is published with the release of the server.
+    ctl_version = "1.37.3"
     if OS.mac? && Hardware::CPU.intel?
       url "#{src_repo}/releases/download/unitctl/#{ctl_version}/unitctl-#{ctl_version}-x86_64-apple-darwin"
-      sha256 "603f83bfdfe42a6c0f03c49b48c2b0dfb731052f48b4e45099b8d311d050ac6f"
+      sha256 "fec671f6e7836465dd0443c01ce52cc40b31e9e37e91491a149ce30db04fa277"
     elsif OS.mac? && Hardware::CPU.arm?
       url "#{src_repo}/releases/download/unitctl/#{ctl_version}/unitctl-#{ctl_version}-aarch64-apple-darwin"
-      sha256 "e20320870795493025441166dce1c4211d11f30118b3d37d1855d06d043c443f"
+      sha256 "3b55add3e0e96abfb1ededf303493547ce45dfc1933c8d23d8fee64b6a91d46c"
     elsif OS.linux? && Hardware::CPU.intel?
       url "#{src_repo}/releases/download/unitctl/#{ctl_version}/unitctl-#{ctl_version}-x86_64-unknown-linux-gnu"
-      sha256 "2136127ee9ef3743c3b552068c0343303438e7be5f69aeeb5d58afc37898f9d0"
+      sha256 "6ce1a2603038cf73a4f6b3dc271c8c672655fc95b7f8d4f6174fced850753d6d"
     elsif OS.linux? && Hardware::CPU.arm? && Hardware::CPU.is_64_bit?
       url "#{src_repo}/releases/download/unitctl/#{ctl_version}/unitctl-#{ctl_version}-aarch64-unknown-linux-gnu"
-      sha256 "392d8c62b3b3ec599343eb4884907cf4597c7428f7c07302b904d789e6862163"
+      sha256 "3e932d7fb1c1cdf680b497e53cae37c1d809167ebcb19c55bfb4582d09124a69"
     else
       odie "Unsupported architecture"
     end

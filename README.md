@@ -51,8 +51,12 @@ $ brew install freeunitorg/unit/unit-php
 
 ## Versioned aliases
 
-- `unit@1.37.2` — pin of the current release
-- `php-embed@8.4` — pin of the PHP 8.4 series
+- `unit@1.37.3` — pin of the current release
+
+Every PHP series has its own formula: `php-embed@8.3`, `php-embed@8.4`,
+`php-embed@8.5`, the unversioned `php-embed` for the newest series, and
+the matching modules `unit-php@8.3`, `unit-php@8.4`, `unit-php@8.5`,
+`unit-php`.
 
 ## Links
 
