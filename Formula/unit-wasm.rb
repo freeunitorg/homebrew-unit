@@ -1,22 +1,22 @@
 class UnitWasm < Formula
-  desc "Ruby module for Unit application server"
+  desc "WebAssembly modules for Unit application server"
   homepage "https://docs.freeunit.org"
   url "https://github.com/freeunitorg/freeunit.git",
-      tag:      "1.37.3",
-      revision: "b8796ec7f3f4049a14469d75fccdbf42de347487"
+      tag:      "1.37.4",
+      revision: "f57ad67ed4a6863517263e9ff886a78af47799ea"
 
   head "https://github.com/freeunitorg/freeunit.git", branch: "master"
 
   livecheck do
-    url "https://raw.githubusercontent.com/freeunitorg/freeunit/refs/heads/1.37/version"
-    regex(/NXT_VERSION=(\S+)/i)
+    url :stable
+    regex(/^(\d+(?:\.\d+)+)$/i)
   end
 
   depends_on "rust" => :build
   # The openssl formula of homebrew-core is the version 4. The whole stack
   # must use one OpenSSL version, so the paths point at the version 3.
   depends_on "openssl@3"
-  depends_on "unit@1.37.3"
+  depends_on "unit@1.37.4"
   depends_on "wasmtime"
 
   def install
@@ -49,9 +49,7 @@ class UnitWasm < Formula
   end
 
   test do
-    assert_path_exists lib/"unit/modules", "wasm modules directory not found"
-    Dir.glob(lib/"unit/modules/nxt_wasm*").each do |f|
-      assert_path_exists f
-    end
+    assert_path_exists lib/"unit/modules/wasm.unit.so"
+    assert_path_exists lib/"unit/modules/wasm_wasi_component.unit.so"
   end
 end

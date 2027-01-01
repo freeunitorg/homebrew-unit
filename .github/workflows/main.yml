@@ -46,11 +46,9 @@ jobs:
           # systems do not share the pool of the runners. The pool of the
           # macOS arm64 runners is small, and the pool of the Linux runners
           # is not.
-          for os in macos-26 ubuntu-24.04; do
-          case "$os" in
-            macos-*) system=macos ;;
-            *) system=linux ;;
-          esac
+          # macOS builds all the formulae in one job, so it takes one string.
+          echo "formulae-macos=$TESTING_FORMULAE" >> "$GITHUB_OUTPUT"
+
           JSON="["
           for formula in $( echo "$TESTING_FORMULAE" | tr ',' ' ' ); do
             JSON="$JSON$( jq -nRr '( $ARGS.positional[] | tojson )' --args "$formula" ),"
@@ -61,32 +59,23 @@ jobs:
           fi
           JSON="$JSON]"
           echo "$JSON"
-          echo "formulae-$system=$JSON" >> "$GITHUB_OUTPUT"
-          done
+          echo "formulae-linux=$JSON" >> "$GITHUB_OUTPUT"
 
   build-formulae-macos:
     # The pool of the macOS arm64 runners is small, and GitHub cancels a job
     # that waits for a runner with the error "The job was not acquired by
-    # Runner of type hosted even after multiple attempts". Only one macOS job
-    # runs at a time, so a job always finds a free runner.
-    #
-    # The limit sits in the caller. The matrix of the called workflow ignored
-    # the limit from the input, so all the macOS jobs of the run of
-    # 2026-11-30 waited for a runner at the same time. Nine of the ten jobs
-    # were cancelled.
+    # Runner of type hosted even after multiple attempts". A limit of the
+    # parallel jobs did not help, so one job builds all the formulae.
     needs: check-generate
-    strategy:
-      fail-fast: false
-      max-parallel: 1
-      matrix:
-        formula: ${{ fromJson(needs.check-generate.outputs.formulae-macos) }}
+    if: needs.check-generate.outputs.formulae-macos != ''
     uses: ./.github/workflows/build-formulae.yml
     with:
       os: macos-26
-      formula: ${{ matrix.formula }}
+      formula: ${{ needs.check-generate.outputs.formulae-macos }}
 
   build-formulae-linux:
     needs: check-generate
+    if: needs.check-generate.outputs.formulae-linux != '[]'
     strategy:
       fail-fast: false
       max-parallel: 10

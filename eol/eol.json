@@ -574,9 +574,9 @@
   },
   "tap_formulae": {
     "unit": {
-      "current_version": "1.37.3",
-      "upstream_latest_tag": "1.37.3",
-      "pinned_revision": "b8796ec7f3f4049a14469d75fccdbf42de347487",
+      "current_version": "1.37.4",
+      "upstream_latest_tag": "1.37.4",
+      "pinned_revision": "f57ad67ed4a6863517263e9ff886a78af47799ea",
       "status": "matches_upstream_release",
       "note": "The tap pins the release tag of the FreeUnit repository. The revision field of the formula fixes the commit of the tag.",
       "source": "https://github.com/freeunitorg/freeunit.git"

@@ -165,15 +165,19 @@ def fetch_packages(usage: dict[str, set[str]], previous: dict) -> dict:
 
 def tap_formula_versions(core_php: str) -> dict[str, dict]:
     unit_source = (FORMULA_DIR / "unit.rb").read_text()
-    tag = re.search(r'url "[^"]+",\s*\n\s*tag:\s+"([^"]+)"', unit_source).group(1)
+    tag = re.search(r'url "[^"]+/freeunit\.git",\s*\n\s*tag:\s+"([^"]+)"',
+                    unit_source).group(1)
     unit_revision = re.search(r'revision:\s+"([^"]+)"', unit_source).group(1)
     njs_tag = re.search(r'resource "njs".*?tag:\s+"([^"]+)"', unit_source, re.S).group(1)
     njs_revision = re.search(r'resource "njs".*?revision:\s+"([^"]+)"',
                              unit_source, re.S).group(1)
 
     unit_tags = json.loads(http_get(FREEUNIT_TAGS))
-    release_tags = [t["name"] for t in unit_tags
-                    if not t["name"].startswith(("v", "unitctl/"))]
+    # The API does not order the tags by version.
+    release_tags = sorted(
+        (t["name"] for t in unit_tags if re.fullmatch(r"\d+(\.\d+)+", t["name"])),
+        key=lambda name: [int(part) for part in name.split(".")],
+        reverse=True)
     njs_tags = [t["name"] for t in json.loads(http_get(NJS_TAGS))]
 
     # The formula pins the release tag and the commit of the tag.
@@ -185,7 +189,8 @@ def tap_formula_versions(core_php: str) -> dict[str, dict]:
             "upstream_latest_tag": release_tags[0] if release_tags else None,
             "pinned_revision": unit_revision,
             "status": "matches_upstream_release"
-            if unit_revision == tag_commit else "behind_upstream_release",
+            if unit_revision == tag_commit and release_tags[:1] == [tag]
+            else "behind_upstream_release",
         },
         "njs": {
             "current_version": njs_tag,
@@ -220,6 +225,16 @@ def tap_formula_versions(core_php: str) -> dict[str, dict]:
 def check_version_coherence(core_php_version: str) -> list[str]:
     """Verify that every PHP formula pins the matching PHP series."""
     problems = []
+
+    # The server and the modules pin one release.
+    def pin(path):
+        match = re.search(r'/freeunit\.git",\s*\n\s*(?:tag|branch):\s+"([^"]+)",'
+                          r'\s*\n\s*revision:\s+"([^"]+)"', path.read_text())
+        return match.groups() if match else None
+
+    for path in sorted(FORMULA_DIR.glob("unit-*.rb")):
+        if pin(path) != pin(FORMULA_DIR / "unit.rb"):
+            problems.append(f"{path.name}: must pin the same release as unit.rb")
 
     for path in sorted(FORMULA_DIR.glob("php-embed@*.rb")):
         series = path.stem.split("@")[1]
