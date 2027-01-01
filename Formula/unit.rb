@@ -2,14 +2,14 @@ class Unit < Formula
   desc "Dynamic web and application server"
   homepage "https://docs.freeunit.org"
   url "https://github.com/freeunitorg/freeunit.git",
-      tag:      "1.37.3",
-      revision: "b8796ec7f3f4049a14469d75fccdbf42de347487"
+      tag:      "1.37.4",
+      revision: "f57ad67ed4a6863517263e9ff886a78af47799ea"
 
   head "https://github.com/freeunitorg/freeunit.git", branch: "master"
 
   livecheck do
-    url "https://raw.githubusercontent.com/freeunitorg/freeunit/refs/heads/1.37/version"
-    regex(/NXT_VERSION=(\S+)/i)
+    url :stable
+    regex(/^(\d+(?:\.\d+)+)$/i)
   end
 
   depends_on "rust" => :build
@@ -30,19 +30,19 @@ class Unit < Formula
     src_repo = "https://github.com/freeunitorg/freeunit"
     # The unitctl release is a separate release series. The binary of the
     # matching version is published with the release of the server.
-    ctl_version = "1.37.3"
+    ctl_version = "1.37.4"
     if OS.mac? && Hardware::CPU.intel?
       url "#{src_repo}/releases/download/unitctl/#{ctl_version}/unitctl-#{ctl_version}-x86_64-apple-darwin"
-      sha256 "fec671f6e7836465dd0443c01ce52cc40b31e9e37e91491a149ce30db04fa277"
+      sha256 "a34a26a0be299872dc37a6a15d9f52cc963c6b52653e6c364382b044b63fb9c9"
     elsif OS.mac? && Hardware::CPU.arm?
       url "#{src_repo}/releases/download/unitctl/#{ctl_version}/unitctl-#{ctl_version}-aarch64-apple-darwin"
-      sha256 "3b55add3e0e96abfb1ededf303493547ce45dfc1933c8d23d8fee64b6a91d46c"
+      sha256 "a77193ec95ba38bb4f863c920db32d856cb780413ff319eeb73d92f9d8b15186"
     elsif OS.linux? && Hardware::CPU.intel?
       url "#{src_repo}/releases/download/unitctl/#{ctl_version}/unitctl-#{ctl_version}-x86_64-unknown-linux-gnu"
-      sha256 "6ce1a2603038cf73a4f6b3dc271c8c672655fc95b7f8d4f6174fced850753d6d"
+      sha256 "bdb0d51a767f53091580164ecb76381c26f67da35614b584e7cf7fd21bf9f718"
     elsif OS.linux? && Hardware::CPU.arm? && Hardware::CPU.is_64_bit?
       url "#{src_repo}/releases/download/unitctl/#{ctl_version}/unitctl-#{ctl_version}-aarch64-unknown-linux-gnu"
-      sha256 "3e932d7fb1c1cdf680b497e53cae37c1d809167ebcb19c55bfb4582d09124a69"
+      sha256 "3fa52e28abb953dc4d24c38a4554d08bbff73953e8d5de7159df9f7021c59a64"
     else
       odie "Unsupported architecture"
     end
@@ -85,11 +85,11 @@ class Unit < Formula
     bin.install "tools/unitc"
   end
 
-  def post_install_steps
-    (lib/"unit/modules").mkpath
-    (var/"log/unit").mkpath
-    (var/"run/unit").mkpath
-    (var/"state/unit/certs").mkpath
+  post_install_steps do
+    mkdir_p "unit/modules", base: :lib
+    mkdir_p "log/unit", base: :var
+    mkdir_p "run/unit", base: :var
+    mkdir_p "state/unit/certs", base: :var
   end
 
   service do
@@ -106,6 +106,7 @@ class Unit < Formula
 
     expected_output = "Hello world!"
     (testpath/"index.html").write expected_output
+    assert_match version.to_s, shell_output("#{bin}/unitctl --version") unless build.head?
     (testpath/"unit.conf").write <<~EOS
       {
         "routes": [ { "action": { "share": "#{testpath}/$uri" } } ],

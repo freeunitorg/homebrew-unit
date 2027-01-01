@@ -2,21 +2,21 @@ class UnitJava < Formula
   desc "Java module for Unit application server"
   homepage "https://docs.freeunit.org"
   url "https://github.com/freeunitorg/freeunit.git",
-      tag:      "1.37.3",
-      revision: "b8796ec7f3f4049a14469d75fccdbf42de347487"
+      tag:      "1.37.4",
+      revision: "f57ad67ed4a6863517263e9ff886a78af47799ea"
 
   head "https://github.com/freeunitorg/freeunit.git", branch: "master"
 
   livecheck do
-    url "https://raw.githubusercontent.com/freeunitorg/freeunit/refs/heads/1.37/version"
-    regex(/NXT_VERSION=(\S+)/i)
+    url :stable
+    regex(/^(\d+(?:\.\d+)+)$/i)
   end
 
   depends_on "openjdk@21"
   # The openssl formula of homebrew-core is the version 4. The whole stack
   # must use one OpenSSL version, so the paths point at the version 3.
   depends_on "openssl@3"
-  depends_on "unit@1.37.3"
+  depends_on "unit@1.37.4"
 
   def install
     system "./configure",
@@ -75,15 +75,20 @@ class UnitJava < Formula
 
     pid = File.open(testpath/"unit.pid") { |f| f.gets.chop.to_i }
 
-    # The start of the JVM takes more than 120 seconds on a macOS runner
-    # with a cold cache, and the request to the control socket waits for
-    # the application. The timeout of the request is longer here.
-    system "curl", "-s", "--max-time", "300", "--unix-socket", "#{testpath}/control.sock",
+    # "brew test" stops the whole test after 300 seconds, so both requests
+    # share one deadline. The start of the JVM takes more than 120 seconds
+    # on a macOS runner with a cold cache.
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 270
+    left = -> { [deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC), 1].max.ceil }
+
+    system "curl", "-sS", "--fail-with-body", "--max-time", left.call.to_s,
+                    "--unix-socket", "#{testpath}/control.sock",
                     "-X", "PUT",
                     "-d", "@#{testpath}/unit.conf", "127.0.0.1/config"
 
     assert_match expected_output,
-                 shell_output("curl -s --max-time 300 127.0.0.1:#{port}")
+                 shell_output("curl -sS --fail --retry 10 --retry-connrefused " \
+                              "--max-time #{left.call} 127.0.0.1:#{port}")
   rescue => e
     # The log of the server tells why the application did not start.
     warn shell_output("tail -20 \"#{testpath}/unit.log\"") if (testpath/"unit.log").exist?

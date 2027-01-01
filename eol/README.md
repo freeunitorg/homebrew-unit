@@ -120,7 +120,7 @@ The script needs no GitHub token. It reads the public files with HTTPS.
 brew test-bot --only-tap-syntax
 ```
 
-The CI build stops at the first failure. One failed package cancels all other jobs in the matrix. Read the job log to find the first error.
+A failed package does not stop the other jobs. The macOS job builds all the formulae. Read the job log to find the failed one.
 
 ```bash
 gh pr checks <N> --repo freeunitorg/homebrew-unit
@@ -133,6 +133,6 @@ The `gh pr checks` command exits with code 1 when a check fails. This exit code 
 
 The FreeUnit repository holds the same data in `pkg/eol.json`. That file records the EOL dates of the operating systems and the runtime versions. This file records the state of the Homebrew packages.
 
-The tap follows the `1.37` branch of the FreeUnit repository. The branch carries the PHP 8.6 support and the 1.37.3 release. The `runtimes.php` list of the branch gives the supported PHP series.
+The tap pins a release tag of the FreeUnit repository, now 1.37.4, which carries the PHP 8.6 support. The `runtimes.php` list of the branch gives the supported PHP series.
 
 When you plan an update, use both files.
